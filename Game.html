@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cute Anime Minesweeper 💖</title>
+<style>
+    body {
+        font-family: 'Comic Sans MS', sans-serif;
+        background: #fff0f5;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+    }
+    #game {
+        display: grid;
+        grid-template-columns: repeat(8, 50px);
+        gap: 5px;
+    }
+    .cell {
+        width: 50px;
+        height: 50px;
+        background-color: #ffe4e1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+        font-size: 24px;
+        border-radius: 10px;
+        user-select: none;
+        transition: 0.2s;
+    }
+    .cell.revealed {
+        background-color: #fff0f5;
+        cursor: default;
+    }
+    .cell.flagged {
+        color: red;
+    }
+    .cell:hover:not(.revealed) {
+        background-color: #ffc0cb;
+    }
+    h1 {
+        text-align: center;
+        color: #ff69b4;
+        margin-bottom: 20px;
+    }
+    #reset {
+        margin-top: 10px;
+        padding: 5px 15px;
+        font-size: 16px;
+        border: none;
+        border-radius: 10px;
+        background-color: #ffb6c1;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+    #reset:hover {
+        background-color: #ff69b4;
+        color: white;
+    }
+</style>
+</head>
+<body>
+
+<div>
+    <h1>Cute Anime Minesweeper 💖</h1>
+    <div id="game"></div>
+    <button id="reset">Restart 💕</button>
+</div>
+
+<script>
+const width = 8;
+const height = 8;
+const bombsCount = 10;
+let board = [];
+let revealedCount = 0;
+
+const game = document.getElementById('game');
+
+function init() {
+    board = [];
+    revealedCount = 0;
+    game.innerHTML = '';
+    
+    // создаем пустое поле
+    for (let i = 0; i < height; i++) {
+        board[i] = [];
+        for (let j = 0; j < width; j++) {
+            board[i][j] = { bomb: false, revealed: false, flagged: false, neighbor: 0 };
+        }
+    }
+    
+    // ставим бомбы
+    let bombsPlaced = 0;
+    while (bombsPlaced < bombsCount) {
+        let x = Math.floor(Math.random() * width);
+        let y = Math.floor(Math.random() * height);
+        if (!board[y][x].bomb) {
+            board[y][x].bomb = true;
+            bombsPlaced++;
+        }
+    }
+    
+    // считаем соседние бомбы
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            if (!board[y][x].bomb) {
+                let count = 0;
+                for (let dy = -1; dy <= 1; dy++) {
+                    for (let dx = -1; dx <= 1; dx++) {
+                        if (dx === 0 && dy === 0) continue;
+                        let ny = y + dy;
+                        let nx = x + dx;
+                        if (ny >= 0 && ny < height && nx >= 0 && nx < width && board[ny][nx].bomb) {
+                            count++;
+                        }
+                    }
+                }
+                board[y][x].neighbor = count;
+            }
+        }
+    }
+    
+    // создаем HTML-клетки
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const cell = document.createElement('div');
+            cell.classList.add('cell');
+            cell.dataset.x = x;
+            cell.dataset.y = y;
+            cell.addEventListener('click', clickCell);
+            cell.addEventListener('contextmenu', flagCell);
+            game.appendChild(cell);
+        }
+    }
+}
+
+function clickCell(e) {
+    const x = parseInt(this.dataset.x);
+    const y = parseInt(this.dataset.y);
+    const cellData = board[y][x];
+    
+    if (cellData.revealed || cellData.flagged) return;
+    
+    cellData.revealed = true;
+    this.classList.add('revealed');
+    
+    if (cellData.bomb) {
+        this.textContent = '💣';
+        alert('Game Over! 💥');
+        revealAll();
+        return;
+    } else if (cellData.neighbor > 0) {
+        this.textContent = cellData.neighbor;
+    } else {
+        // если пустая клетка, раскрываем соседей
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+                let ny = y + dy;
+                let nx = x + dx;
+                if (ny >= 0 && ny < height && nx >= 0 && nx < width) {
+                    if (!board[ny][nx].revealed) {
+                        document.querySelector(`.cell[data-x='${nx}'][data-y='${ny}']`).click();
+                    }
+                }
+            }
+        }
+    }
+    
+    revealedCount++;
+    if (revealedCount === width * height - bombsCount) {
+        alert('You Win! 🎉💖');
+        revealAll();
+    }
+}
+
+function flagCell(e) {
+    e.preventDefault();
+    const x = parseInt(this.dataset.x);
+    const y = parseInt(this.dataset.y);
+    const cellData = board[y][x];
+    if (cellData.revealed) return;
+    
+    cellData.flagged = !cellData.flagged;
+    this.textContent = cellData.flagged ? '🚩' : '';
+    this.classList.toggle('flagged');
+}
+
+function revealAll() {
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const cellData = board[y][x];
+            const cell = document.querySelector(`.cell[data-x='${x}'][data-y='${y}']`);
+            if (cellData.bomb) cell.textContent = '💣';
+            cell.classList.add('revealed');
+        }
+    }
+}
+
+document.getElementById('reset').addEventListener('click', init);
+
+init();
+</script>
+
+</body>
+</html>
